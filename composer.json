@@ -1,13 +1,14 @@
 {
 	"name" : "muckiware/teams-plugin",
-	"description" : "Muckiware Teams Plugin for Shopware 6",
-	"version": "v0.1.0",
+	"description" : "Muckiware Teams Channel Connection Plugin for Shopware 6",
+	"version": "v1.0.0",
 	"keywords": [
 		"shopware6",
 		"teams",
 		"flow",
 		"notification",
-		"plugin"
+		"plugin",
+		"communication"
 	],
 	"type" : "shopware-platform-plugin",
 	"license" : "MIT",
