@@ -172,6 +172,9 @@ Status: fehlgeschlagen
 - Andere 4xx, fehlender Kanal oder nicht entschlüsselbare URL: kein neuer Versuch, sofort Fehler-Log.
 - Log-Inhalt: Kanalname, Eventname, Statuscode, Versuch. Keine URL, kein Nachrichtentext und keine rohe
   HTTP-Client-Meldung, weil sie die URL enthalten kann.
+- Log-Weg **[N]**: `Psr\Log\LoggerInterface` mit dem Kontext `PluginDefaults::DEFAULT_LOGGER_CONFIG` (`['muwa', 'teams']`),
+  wie in den anderen Mucki-Plugins. Alle Angaben stehen im Meldungstext, weil MuckiLogPlugin weitere Kontextfelder
+  verwirft. Angenommene Nachrichten werden als `info` geloggt, geplante Wiederholungen als `warning`.
 - Alle Fehler in der Aktion werden gefangen und geloggt. Folgende Aktionen im Workflow laufen weiter.
 
 Bekannte Grenzen: Teams bestätigt nur die Annahme. Scheitert der Teams-Workflow danach, ist das nur in Power Automate

@@ -1,0 +1,21 @@
+{
+  "muwa-teams-flow": {
+    "actionLabel": "Send Teams message",
+    "channel": "Teams channel",
+    "channelPlaceholder": "Select Teams channel …",
+    "mailTemplate": "Email template",
+    "mailTemplatePlaceholder": "Select email template …",
+    "messageContent": "Content",
+    "content": {
+      "subject": "Subject only",
+      "subjectAndText": "Subject and beginning of the text"
+    },
+    "privacyHint": "The beginning of the text may contain personal data or links. All channel members can read them.",
+    "noChannels": "There are no Teams channels yet. A channel has to be created before this action can be used.",
+    "openChannels": "Open Teams channels",
+    "description": {
+      "missing": "not available",
+      "loading": "loading …"
+    }
+  }
+}

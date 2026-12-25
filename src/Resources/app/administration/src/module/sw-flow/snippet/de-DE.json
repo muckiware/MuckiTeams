@@ -1,0 +1,21 @@
+{
+  "muwa-teams-flow": {
+    "actionLabel": "Teams-Nachricht senden",
+    "channel": "Teams-Kanal",
+    "channelPlaceholder": "Teams-Kanal auswählen …",
+    "mailTemplate": "E-Mail-Template",
+    "mailTemplatePlaceholder": "E-Mail-Template auswählen …",
+    "messageContent": "Umfang",
+    "content": {
+      "subject": "Nur Betreff",
+      "subjectAndText": "Betreff und Textanfang"
+    },
+    "privacyHint": "Der Textanfang kann personenbezogene Daten oder Links enthalten. Alle Mitglieder des Kanals können sie lesen.",
+    "noChannels": "Es gibt noch keine Teams-Kanäle. Für diese Aktion muss zuerst ein Kanal angelegt werden.",
+    "openChannels": "Teams-Kanäle öffnen",
+    "description": {
+      "missing": "nicht verfügbar",
+      "loading": "wird geladen …"
+    }
+  }
+}

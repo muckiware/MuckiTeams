@@ -1,0 +1,157 @@
+{% block muwa_teams_channel_list %}
+<sw-page class="muwa-teams-channel-list">
+
+    {% block muwa_teams_channel_list_smart_bar_header %}
+    <template #smart-bar-header>
+        <h2>{{ $tc('muwa-teams-channel.general.title') }}</h2>
+    </template>
+    {% endblock %}
+
+    {% block muwa_teams_channel_list_smart_bar_actions %}
+    <template #smart-bar-actions>
+        <sw-button-process
+            class="muwa-teams-channel-list__create"
+            variant="primary"
+            :process-success="false"
+            :disabled="!canCreate"
+            @click="onCreate"
+        >
+            {{ $tc('muwa-teams-channel.actions.create') }}
+        </sw-button-process>
+    </template>
+    {% endblock %}
+
+    {% block muwa_teams_channel_list_content %}
+    <template #content>
+        <sw-card-view>
+            <sw-card
+                class="muwa-teams-channel-list__card"
+                position-identifier="muwa-teams-channel-list"
+                :is-loading="isLoading"
+            >
+                {% block muwa_teams_channel_list_grid %}
+                <sw-data-grid
+                    v-if="channels.length > 0"
+                    class="muwa-teams-channel-list__grid"
+                    :data-source="channels"
+                    :columns="columns"
+                    :show-selection="false"
+                    :show-actions="true"
+                    :plain-appearance="true"
+                >
+                    <template #column-name="{ item }">
+                        {{ item.name }}
+                    </template>
+
+                    <template #column-status="{ item }">
+                        <span v-if="isTesting(item)">
+                            {{ $tc('muwa-teams-channel.status.testing') }}
+                        </span>
+                        <sw-label
+                            v-else
+                            :variant="statusVariant(item)"
+                            appearance="pill"
+                            size="medium"
+                            :dismissable="false"
+                        >
+                            {{ statusLabel(item) }}
+                        </sw-label>
+                    </template>
+
+                    <template #column-changedAt="{ item }">
+                        {{ formatDate(item.changedAt) }}
+                    </template>
+
+                    <template #actions="{ item }">
+                        <sw-context-menu-item
+                            class="muwa-teams-channel-list__edit"
+                            :disabled="!canEdit"
+                            @click="onEdit(item)"
+                        >
+                            {{ $tc('global.default.edit') }}
+                        </sw-context-menu-item>
+                        <sw-context-menu-item
+                            class="muwa-teams-channel-list__test"
+                            :disabled="!canEdit || isTesting(item)"
+                            @click="onTest(item)"
+                        >
+                            {{ $tc('muwa-teams-channel.actions.test') }}
+                        </sw-context-menu-item>
+                        <sw-context-menu-item
+                            class="muwa-teams-channel-list__delete"
+                            variant="danger"
+                            :disabled="!canDelete"
+                            @click="onDelete(item)"
+                        >
+                            {{ $tc('global.default.delete') }}
+                        </sw-context-menu-item>
+                    </template>
+                </sw-data-grid>
+                {% endblock %}
+
+                {% block muwa_teams_channel_list_empty_state %}
+                <sw-empty-state
+                    v-else-if="!isLoading"
+                    :title="$tc('muwa-teams-channel.empty.title')"
+                    :subline="$tc('muwa-teams-channel.empty.subline')"
+                    :absolute="false"
+                />
+                {% endblock %}
+            </sw-card>
+        </sw-card-view>
+
+        {% block muwa_teams_channel_list_edit_modal %}
+        <muwa-teams-channel-modal
+            v-if="showEditModal"
+            :channel="editedChannel"
+            @modal-close="onCloseEditModal"
+            @channel-saved="onChannelSaved"
+        />
+        {% endblock %}
+
+        {% block muwa_teams_channel_list_delete_modal %}
+        <sw-modal
+            v-if="deletedChannel"
+            class="muwa-teams-channel-list__delete-modal"
+            :title="$tc('muwa-teams-channel.deleteModal.title')"
+            variant="small"
+            :closable="!isDeleting"
+            @modal-close="onCloseDeleteModal"
+        >
+            <sw-alert
+                v-if="deleteError"
+                class="muwa-teams-channel-list__delete-error"
+                :variant="errorVariant"
+            >
+                {{ $tc(deleteError.key) }}
+                <strong v-if="deleteError.flowNames">{{ deleteError.flowNames }}</strong>
+            </sw-alert>
+
+            <p>{{ $tc('muwa-teams-channel.deleteModal.text') }}</p>
+            <p><strong>{{ deletedChannel.name }}</strong></p>
+
+            <template #modal-footer>
+                <sw-button
+                    size="small"
+                    :disabled="isDeleting"
+                    @click="onCloseDeleteModal"
+                >
+                    {{ $tc('global.default.cancel') }}
+                </sw-button>
+                <sw-button-process
+                    :variant="deleteButtonVariant"
+                    size="small"
+                    :is-loading="isDeleting"
+                    :process-success="false"
+                    :disabled="isDeleting"
+                    @click="onConfirmDelete"
+                >
+                    {{ $tc('global.default.delete') }}
+                </sw-button-process>
+            </template>
+        </sw-modal>
+        {% endblock %}
+    </template>
+    {% endblock %}
+</sw-page>
+{% endblock %}

@@ -1,0 +1,73 @@
+{
+  "muwa-teams-channel": {
+    "general": {
+      "mainMenuLabel": "Teams-Kanäle",
+      "description": "Microsoft-Teams-Kanäle für Benachrichtigungen aus dem Flow Builder",
+      "title": "Teams-Kanäle"
+    },
+    "actions": {
+      "create": "Kanal anlegen",
+      "test": "Testnachricht senden"
+    },
+    "columns": {
+      "name": "Name",
+      "status": "Webhook-URL",
+      "changedAt": "Geändert am"
+    },
+    "status": {
+      "ok": "hinterlegt",
+      "unreadable": "URL neu eintragen",
+      "unknown": "unbekannt",
+      "testing": "Testnachricht wird gesendet …"
+    },
+    "empty": {
+      "title": "Noch keine Teams-Kanäle",
+      "subline": "Lege einen Kanal an, damit Flows Nachrichten an Microsoft Teams senden können."
+    },
+    "modal": {
+      "titleCreate": "Teams-Kanal anlegen",
+      "titleEdit": "Teams-Kanal bearbeiten",
+      "nameLabel": "Name",
+      "urlLabel": "Webhook-URL",
+      "urlHintCreate": "Kopiere die Webhook-URL aus dem Workflow deines Teams-Kanals. Sie wird verschlüsselt gespeichert und danach nicht mehr angezeigt.",
+      "urlHintEdit": "Lass das Feld leer, um die gespeicherte URL zu behalten. Eine neue URL ersetzt die bisherige.",
+      "urlHintUnreadable": "Die gespeicherte URL kann nicht mehr gelesen werden. Bitte trage die Webhook-URL neu ein. Vorher kann der Kanal keine Nachrichten senden.",
+      "urlHintUnknown": "Der Status der Webhook-URL konnte nicht geprüft werden. Wenn das Feld leer bleibt, ändert sich an der URL nichts. Eine neue URL ersetzt die bisherige."
+    },
+    "deleteModal": {
+      "title": "Teams-Kanal löschen",
+      "text": "Soll dieser Kanal gelöscht werden? Das kann nicht rückgängig gemacht werden."
+    },
+    "notification": {
+      "loadError": "Die Teams-Kanäle konnten nicht geladen werden. Bitte lade die Seite neu.",
+      "saved": "Der Teams-Kanal wurde gespeichert.",
+      "deleted": "Der Teams-Kanal wurde gelöscht."
+    },
+    "errors": {
+      "general": "Das hat nicht geklappt. Bitte versuche es noch einmal. Wenn der Fehler bleibt, wende dich an deinen Administrator.",
+      "nameRequired": "Bitte gib einen Namen ein.",
+      "nameTaken": "Es gibt schon einen Kanal mit diesem Namen. Bitte wähle einen anderen Namen.",
+      "nameInvalid": "Dieser Name kann nicht gespeichert werden. Bitte gib einen einfachen Text mit höchstens 255 Zeichen ein.",
+      "urlRequired": "Bitte gib die Webhook-URL des Teams-Kanals ein.",
+      "urlInvalid": "Diese Webhook-URL ist ungültig. Bitte kopiere die vollständige URL aus Teams. Sie muss mit https beginnen und öffentlich erreichbar sein.",
+      "channelNotFound": "Diesen Kanal gibt es nicht mehr. Bitte lade die Seite neu.",
+      "channelInUse": "Dieser Kanal wird noch in Flows verwendet. Bitte wähle dort zuerst einen anderen Kanal oder entferne die Teams-Aktion. Betroffene Flows:",
+      "missingPrivilege": "Dir fehlt die Berechtigung dafür. Bitte wende dich an deinen Administrator."
+    },
+    "test": {
+      "ok": "Teams hat die Testnachricht angenommen. Bitte prüfe, ob sie im Kanal erscheint.",
+      "throttled": "Teams nimmt gerade keine weiteren Nachrichten an, weil zu viele gesendet wurden. Bitte versuche es in ein paar Minuten noch einmal.",
+      "httpError": "Teams hat die Testnachricht nicht angenommen (HTTP-Status: {status}). Bitte prüfe, ob der Workflow in Teams noch existiert und eingeschaltet ist, und trage die Webhook-URL bei Bedarf neu ein.",
+      "networkError": "Teams war nicht erreichbar. Bitte prüfe die Webhook-URL und ob der Server eine Verbindung ins Internet hat, und versuche es noch einmal.",
+      "urlUnreadable": "Die gespeicherte Webhook-URL kann nicht mehr gelesen werden. Bitte bearbeite den Kanal und trage die URL neu ein.",
+      "general": "Die Testnachricht konnte nicht gesendet werden. Bitte prüfe die Webhook-URL und versuche es noch einmal."
+    }
+  },
+  "sw-privileges": {
+    "permissions": {
+      "muwa_teams_channel": {
+        "label": "Teams-Kanäle"
+      }
+    }
+  }
+}

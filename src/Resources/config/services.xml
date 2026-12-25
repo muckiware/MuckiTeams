@@ -1,0 +1,86 @@
+<?xml version="1.0" ?>
+<container xmlns="http://symfony.com/schema/dic/services" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://symfony.com/schema/dic/services http://symfony.com/schema/dic/services/services-1.0.xsd">
+    <services>
+        <service id="MuckiTeamsPlugin\Core\Content\TeamsChannel\TeamsChannelDefinition">
+            <tag name="shopware.entity.definition" entity="muwa_teams_channel"/>
+        </service>
+
+        <service id="MuckiTeamsPlugin\Channel\WebhookUrlCipher">
+            <argument>%env(APP_SECRET)%</argument>
+        </service>
+
+        <service id="MuckiTeamsPlugin\Channel\WebhookUrlValidator"/>
+
+        <service id="MuckiTeamsPlugin\Channel\ChannelStore">
+            <argument type="service" id="muwa_teams_channel.repository"/>
+            <argument type="service" id="MuckiTeamsPlugin\Channel\WebhookUrlCipher"/>
+            <argument type="service" id="MuckiTeamsPlugin\Channel\WebhookUrlValidator"/>
+        </service>
+
+        <service id="MuckiTeamsPlugin\Channel\ChannelUsageFinder">
+            <argument type="service" id="Doctrine\DBAL\Connection"/>
+        </service>
+
+        <service id="MuckiTeamsPlugin\Message\MessageTextBuilder"/>
+
+        <service id="MuckiTeamsPlugin\Message\AdaptiveCardBuilder"/>
+
+        <service id="MuckiTeamsPlugin\Delivery\TeamsHttpClientFactory"/>
+
+        <!-- Not the core "http_client": that one logs the full URL, which is a secret here. -->
+        <service id="muwa_teams.http_client" class="Symfony\Contracts\HttpClient\HttpClientInterface">
+            <factory service="MuckiTeamsPlugin\Delivery\TeamsHttpClientFactory" method="create"/>
+            <!-- Clears the DNS cache in long running workers -->
+            <tag name="kernel.reset" method="reset" on_invalid="ignore"/>
+        </service>
+
+        <service id="MuckiTeamsPlugin\Delivery\TeamsClient">
+            <argument type="service" id="muwa_teams.http_client"/>
+            <argument type="service" id="MuckiTeamsPlugin\Message\AdaptiveCardBuilder"/>
+        </service>
+
+        <service id="MuckiTeamsPlugin\MessageQueue\SendTeamsMessageHandler">
+            <argument type="service" id="MuckiTeamsPlugin\Channel\ChannelStore"/>
+            <argument type="service" id="MuckiTeamsPlugin\Delivery\TeamsClient"/>
+            <argument type="service" id="messenger.default_bus"/>
+            <argument type="service" id="Psr\Log\LoggerInterface"/>
+            <tag name="messenger.message_handler"/>
+        </service>
+
+        <service id="MuckiTeamsPlugin\Flow\SensitiveEventGuard"/>
+
+        <service id="MuckiTeamsPlugin\Flow\TemplateRenderer">
+            <argument type="service" id="Shopware\Core\Framework\Adapter\Twig\StringTemplateRenderer"/>
+            <argument type="service" id="MuckiTeamsPlugin\Message\MessageTextBuilder"/>
+            <argument type="service" id="Shopware\Core\System\Locale\LanguageLocaleCodeProvider"/>
+            <argument type="service" id="sales_channel.repository"/>
+            <argument type="service" id="event_dispatcher"/>
+        </service>
+
+        <service id="MuckiTeamsPlugin\Flow\SendTeamsMessageAction">
+            <argument type="service" id="MuckiTeamsPlugin\Flow\TemplateRenderer"/>
+            <argument type="service" id="MuckiTeamsPlugin\Flow\SensitiveEventGuard"/>
+            <argument type="service" id="mail_template.repository"/>
+            <argument type="service" id="messenger.default_bus"/>
+            <argument type="service" id="Psr\Log\LoggerInterface"/>
+            <tag name="flow.action" priority="450" key="action.teams.send"/>
+        </service>
+
+        <service id="MuckiTeamsPlugin\Subscriber\TeamsAwareSubscriber">
+            <argument type="service" id="MuckiTeamsPlugin\Flow\SensitiveEventGuard"/>
+            <tag name="kernel.event_subscriber"/>
+        </service>
+
+        <service id="MuckiTeamsPlugin\Subscriber\ChannelDeleteGuardSubscriber">
+            <argument type="service" id="MuckiTeamsPlugin\Channel\ChannelUsageFinder"/>
+            <tag name="kernel.event_subscriber"/>
+        </service>
+
+        <service id="MuckiTeamsPlugin\Controller\TeamsChannelController" public="true">
+            <argument type="service" id="MuckiTeamsPlugin\Channel\ChannelStore"/>
+            <argument type="service" id="MuckiTeamsPlugin\Delivery\TeamsClient"/>
+            <argument type="service" id="Shopware\Core\System\Locale\LanguageLocaleCodeProvider"/>
+            <argument type="service" id="Psr\Log\LoggerInterface"/>
+        </service>
+    </services>
+</container>

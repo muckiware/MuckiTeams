@@ -1,0 +1,73 @@
+{
+  "muwa-teams-channel": {
+    "general": {
+      "mainMenuLabel": "Teams channels",
+      "description": "Microsoft Teams channels for notifications from the Flow Builder",
+      "title": "Teams channels"
+    },
+    "actions": {
+      "create": "Add channel",
+      "test": "Send test message"
+    },
+    "columns": {
+      "name": "Name",
+      "status": "Webhook URL",
+      "changedAt": "Changed on"
+    },
+    "status": {
+      "ok": "stored",
+      "unreadable": "Enter URL again",
+      "unknown": "unknown",
+      "testing": "Sending test message …"
+    },
+    "empty": {
+      "title": "No Teams channels yet",
+      "subline": "Add a channel so that flows can send messages to Microsoft Teams."
+    },
+    "modal": {
+      "titleCreate": "Add Teams channel",
+      "titleEdit": "Edit Teams channel",
+      "nameLabel": "Name",
+      "urlLabel": "Webhook URL",
+      "urlHintCreate": "Copy the webhook URL from the workflow of your Teams channel. It is stored encrypted and not shown again afterwards.",
+      "urlHintEdit": "Leave the field empty to keep the stored URL. A new URL replaces the current one.",
+      "urlHintUnreadable": "The stored URL can no longer be read. Please enter the webhook URL again. Until then the channel cannot send messages.",
+      "urlHintUnknown": "The status of the webhook URL could not be checked. If the field stays empty, the URL does not change. A new URL replaces the current one."
+    },
+    "deleteModal": {
+      "title": "Delete Teams channel",
+      "text": "Do you want to delete this channel? This cannot be undone."
+    },
+    "notification": {
+      "loadError": "The Teams channels could not be loaded. Please reload the page.",
+      "saved": "The Teams channel has been saved.",
+      "deleted": "The Teams channel has been deleted."
+    },
+    "errors": {
+      "general": "That did not work. Please try again. If the error persists, contact your administrator.",
+      "nameRequired": "Please enter a name.",
+      "nameTaken": "There is already a channel with this name. Please choose another name.",
+      "nameInvalid": "This name cannot be saved. Please enter plain text with at most 255 characters.",
+      "urlRequired": "Please enter the webhook URL of the Teams channel.",
+      "urlInvalid": "This webhook URL is invalid. Please copy the complete URL from Teams. It must start with https and be publicly reachable.",
+      "channelNotFound": "This channel no longer exists. Please reload the page.",
+      "channelInUse": "This channel is still used in flows. Please choose another channel there first or remove the Teams action. Affected flows:",
+      "missingPrivilege": "You do not have the permission to do this. Please contact your administrator."
+    },
+    "test": {
+      "ok": "Teams has accepted the test message. Please check that it appears in the channel.",
+      "throttled": "Teams is not accepting any more messages right now because too many were sent. Please try again in a few minutes.",
+      "httpError": "Teams did not accept the test message (HTTP status: {status}). Please check that the workflow still exists in Teams and is turned on, and enter the webhook URL again if necessary.",
+      "networkError": "Teams could not be reached. Please check the webhook URL and whether the server has an internet connection, then try again.",
+      "urlUnreadable": "The stored webhook URL can no longer be read. Please edit the channel and enter the URL again.",
+      "general": "The test message could not be sent. Please check the webhook URL and try again."
+    }
+  },
+  "sw-privileges": {
+    "permissions": {
+      "muwa_teams_channel": {
+        "label": "Teams channels"
+      }
+    }
+  }
+}

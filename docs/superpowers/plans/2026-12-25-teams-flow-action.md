@@ -18,6 +18,16 @@
 - **Keine Git-Aktionen:** keine Commits, Branches, Pushes, kein `git init`. Der Nutzer steuert Git.
 - Code, Kommentare, README, CHANGELOG auf Englisch. Dateikopf wie MFP mit `@package MuckiTeams`, `Copyright (c) 2026 by Muckiware`. `declare(strict_types=1)`, `final` und `readonly` wo möglich.
 - Services in `src/Resources/config/services.xml`, kein Autowiring.
+- **Logging [Nutzervorgabe]:** `use Psr\Log\LoggerInterface;`, im Konstruktor `protected LoggerInterface $logger`, in `services.xml` `<argument type="service" id="Psr\Log\LoggerInterface"/>`. Jeder Aufruf hat als Kontext genau `PluginDefaults::DEFAULT_LOGGER_CONFIG`:
+
+  ```php
+  $this->logger->error('Teams message failed: ' . $details, PluginDefaults::DEFAULT_LOGGER_CONFIG);
+  ```
+
+  - `use MuckiTeamsPlugin\Core\Defaults as PluginDefaults;`. Mit MuckiLogPlugin entsteht daraus `var/log/teams.muwa.log`, ohne es das normale Shopware-Log. Keine Abhängigkeit zu MuckiLogPlugin.
+  - Alle Details stehen im Meldungstext. MuckiLogPlugin wertet nur Index 0 und 1 des Kontexts aus, weitere Felder gingen verloren.
+  - Stufen: `info` = angenommen, `warning` = neuer Versuch geplant oder Trigger gesperrt, `error` = endgültig gescheitert.
+  - Logger bekommen `SendTeamsMessageHandler`, `SendTeamsMessageAction` und `TeamsChannelController`. Die übrigen Klassen melden Fehler per Exception oder `DeliveryResult`, damit nichts doppelt geloggt wird.
 - Webhook-URL nie in Logs, Exceptions, API-Antworten, Workflow-Config oder Queue-Nachrichten.
 - Den Container-Service `http_client` **nicht** verwenden: Er loggt die vollständige URL. Der Client wird im Plugin ohne Logger erzeugt.
 - Admin: nur `sw-*`-Komponenten, nie auf `swFlow`/`swFlowState` zugreifen, `$tc` statt `$t`, keine `help-text`-Prop in Modals, kein `sw-select-field` (stattdessen `sw-single-select`).
@@ -41,6 +51,7 @@ Abweichung von der Spec: Statt Jest prüft `node --test` die Admin-Logik in rein
 | Datei unter `src/` | Aufgabe |
 |---|---|
 | `MuckiTeamsPlugin.php` | Plugin-Klasse, Rechte, Deinstallation |
+| `Core/Defaults.php` | `DEFAULT_LOGGER_CONFIG` |
 | `Core/Content/TeamsChannel/TeamsChannel{Definition,Entity,Collection}.php` | Entity |
 | `Migration/Migration1798182000CreateTeamsChannel.php` | Tabelle |
 | `Channel/WebhookUrlCipher.php`, `Channel/WebhookUrlValidator.php`, `Channel/ChannelStore.php` | Kanaldaten schützen, prüfen, speichern |
@@ -60,11 +71,11 @@ Abweichung von der Spec: Statt Jest prüft `node --test` die Admin-Logik in rein
 
 **Files:**
 - Create: `composer.json`, `.gitignore`, `phpstan.neon`, `phpunit.xml`, `phpunit.unit.xml`, `bin/static-analyze-autoloader.php`, `tests/TestBootstrap.php`, `tests/UnitTestBootstrap.php`, `LICENSE`
-- Create: `src/MuckiTeamsPlugin.php`, die drei Entity-Klassen, die Migration, `src/Resources/config/{services,routes}.xml`
+- Create: `src/MuckiTeamsPlugin.php`, `src/Core/Defaults.php`, die drei Entity-Klassen, die Migration, `src/Resources/config/{services,routes}.xml`
 - Test: `tests/Unit/Core/TeamsChannelDefinitionTest.php`
 
 **Interfaces:**
-- Produces: `TeamsChannelDefinition::ENTITY_NAME = 'muwa_teams_channel'`; `TeamsChannelEntity::getName(): string`, `getWebhookUrl(): string` (verschlüsselter Wert); Repository-Service `muwa_teams_channel.repository`.
+- Produces: `MuckiTeamsPlugin\Core\Defaults::DEFAULT_LOGGER_CONFIG = ['muwa', 'teams']`; `TeamsChannelDefinition::ENTITY_NAME = 'muwa_teams_channel'`; `TeamsChannelEntity::getName(): string`, `getWebhookUrl(): string` (verschlüsselter Wert); Repository-Service `muwa_teams_channel.repository`.
 
 - [ ] **Step 1: Gerüst anlegen.** Dateien nach MFP. `composer.json`: Name `muckiware/teams-plugin`, Version `v0.1.0`, Lizenz MIT, Plugin-Klasse `MuckiTeamsPlugin\MuckiTeamsPlugin`, Label „Mucki Teams“ in de-DE und en-GB, PSR-4 `MuckiTeamsPlugin\\` → `src/`, dev `MuckiTeamsPlugin\\tests\\` → `tests/`, `ext-sodium`, `symfony/http-client` ohne eigene Version über `shopware/core`. `phpunit.unit.xml` nutzt `<directory>tests/Unit</directory>`, `phpunit.xml` nutzt `<directory>tests</directory>`.
 
@@ -285,16 +296,16 @@ Zusätzlich: Ein Transportfehler (`new MockResponse('', ['error' => 'x https://e
 - Consumes: `ChannelStore::get()`, `ChannelStore::getWebhookUrl()`, `TeamsClient::send()`
 - Produces:
   - `SendTeamsMessage implements AsyncMessageInterface`, readonly: `string $channelId`, `string $title`, `string $text`, `string $eventName`, `int $attempt = 1`
-  - `SendTeamsMessageHandler::__invoke(SendTeamsMessage $message): void`; `RETRY_DELAYS_SECONDS = [60, 300, 900, 3600]`
+  - `SendTeamsMessageHandler::__construct(ChannelStore $channels, TeamsClient $client, MessageBusInterface $bus, protected LoggerInterface $logger)`, `__invoke(SendTeamsMessage $message): void`; `RETRY_DELAYS_SECONDS = [60, 300, 900, 3600]`
 
 - [ ] **Step 1: Fehlschlagende Tests schreiben.** Je Fall ein Test:
-  - `Accepted`: kein Dispatch, kein Error-Log.
-  - `Retry` bei Versuch 1, 2, 3, 4: neue Nachricht mit `attempt + 1` und `DelayStamp` 60000, 300000, 900000, 3600000 ms.
+  - `Accepted`: kein Dispatch, ein `info`-Log.
+  - `Retry` bei Versuch 1, 2, 3, 4: neue Nachricht mit `attempt + 1` und `DelayStamp` 60000, 300000, 900000, 3600000 ms, dazu ein `warning`-Log.
   - `Retry` bei Versuch 5: kein Dispatch, ein `error`-Log.
   - `Failed`: kein Dispatch, ein `error`-Log.
-  - Kanal fehlt: kein HTTP-Aufruf, ein `error`-Log mit `reason` = `channel_missing`.
-  - `WebhookUrlUnreadableException`: ein `error`-Log mit `reason` = `url_unreadable`.
-  - Log-Kontext hat genau `channel`, `eventName`, `httpStatus`, `attempt`, `reason`. Weder Titel, Text noch URL kommen darin vor.
+  - Kanal fehlt: kein HTTP-Aufruf, ein `error`-Log, Meldung enthält `channel_missing` und die Kanal-ID.
+  - `WebhookUrlUnreadableException`: ein `error`-Log, Meldung enthält `url_unreadable`.
+  - Jede Meldung endet auf `channel "Ops", event "backup.failed", HTTP 404, attempt 1, reason http_error` (ohne Status `HTTP -`), der Kontext ist genau `['muwa', 'teams']`. Weder Titel, Text noch URL kommen in Meldung oder Kontext vor.
   - `SendTeamsMessageTest`: Die Nachricht übersteht Serialisieren und Deserialisieren mit Symfonys `Serializer` (`ObjectNormalizer`, `JsonEncoder`) unverändert.
 
 - [ ] **Step 2: Tests ausführen.** Expected: FAIL.
@@ -359,10 +370,11 @@ Subscriber mit handgebauten `BusinessEventDefinition`s: `mailAware` erhält `tea
 - [ ] **Step 1: Fehlschlagende Tests schreiben.** Für die Aktion je Fall ein Test:
   - `messageContent` fehlt, ist `subject` oder unbekannt: `render` mit `withText` = `false`; bei `subject_and_text` mit `true`.
   - Erfolgsfall: genau eine `SendTeamsMessage` mit Kanal-ID, Titel, Text, Eventname, `attempt` 1.
-  - Sensibler Flow: kein Rendern, kein Dispatch, ein `warning` mit nur `eventName`.
+  - Sensibler Flow: kein Rendern, kein Dispatch, ein `warning`, Meldung nennt nur den Eventnamen.
   - Kanal-ID oder Template-ID fehlt, Template gelöscht, Titel nach dem Rendern leer: kein Dispatch, ein `error`-Log.
   - Renderer wirft `AdapterException::renderingTemplateFailed('Variable "x" does not exist')`: `handleFlow` wirft nicht, ein `error`-Log mit der Meldung.
-  - Dispatch wirft: `handleFlow` wirft nicht, das Log nennt nur die Exception-Klasse.
+  - Dispatch wirft: `handleFlow` wirft nicht, das `error`-Log nennt nur die Exception-Klasse.
+  - Jeder Log-Aufruf der Aktion hat als Kontext genau `['muwa', 'teams']`, die Meldung nennt den Eventnamen.
 
   Für den Renderer: `contentPlain` wird bei `withText` = `false` nicht gerendert. HTML-Escaping ist aus (`Müller & Co` bleibt gleich). Die Daten enthalten `eventName`, die Flow-Daten, `salesChannel` und `salesChannelId` (beide `null` ohne Sales Channel).
 
@@ -391,7 +403,7 @@ Subscriber mit handgebauten `BusinessEventDefinition`s: `mailAware` erhält `tea
   - `ChannelUsageFinder::findFlowNames(string $channelId): list<string>`
   - `MuckiTeamsPlugin::enrichPrivileges()` = `['flow.viewer' => ['muwa_teams_channel:read']]`
 
-- [ ] **Step 1: Fehlschlagende Unit-Tests schreiben** nach MFP `S3ConnectionControllerTest`: ACL-Attribute der drei Routen; Speichern ohne `:create` bei neuem Kanal → 403; jeder Fehlercode → 400; Test-Route mit `Failed` → 200 und `success` = `false`; keine Antwort enthält die URL.
+- [ ] **Step 1: Fehlschlagende Unit-Tests schreiben** nach MFP `S3ConnectionControllerTest`: ACL-Attribute der drei Routen; Speichern ohne `:create` bei neuem Kanal → 403; jeder Fehlercode → 400; Test-Route mit `Failed` oder `Retry` → 200 und `success` = `false`, dazu ein `error`-Log mit Kanalname, Status und `reason` im Kontext `['muwa', 'teams']`; keine Antwort enthält die URL.
 
 - [ ] **Step 2: Fehlschlagende Integrationstests schreiben.**
   - Kanal über die Route speichern, danach `GET /api/muwa-teams-channel` und `POST /api/search/muwa-teams-channel`: Die Antwort enthält den Namen, aber weder `webhookUrl` noch `v1:` noch die URL.
@@ -515,7 +527,7 @@ test('description escapes names and marks missing ones', () => {
 
 - [ ] **Step 2: CI anlegen.** Nach MFP `main.yml` mit PHP 8.4 und 8.5, MySQL 8.0 und 8.4, Shopware `v6.6.10.25` und `v6.7.14.1`. Zusätzlich ein Job `node --test tests/Administration/` mit Node 24.
 
-- [ ] **Step 3: CHANGELOG `v0.1.0` und CLAUDE.md schreiben.** CLAUDE.md nennt Testbefehle, die Regel gegen `http_client`, die 6.6/6.7-Regeln und die Pflicht, `SensitiveEventGuard` bei neuen Link-Triggern zu pflegen.
+- [ ] **Step 3: CHANGELOG `v0.1.0` und CLAUDE.md schreiben.** CLAUDE.md nennt Testbefehle, die Regel gegen `http_client`, das Logging-Muster, die 6.6/6.7-Regeln und die Pflicht, `SensitiveEventGuard` bei neuen Link-Triggern zu pflegen.
 
 - [ ] **Step 4: 6.6-Shop bereitstellen.** Den Nutzer fragen, ob es einen gibt. Sonst nach seinem Ja einen eigenen DDEV-Shop mit `v6.6.10.25` außerhalb dieses Repos anlegen.
 
@@ -523,4 +535,4 @@ test('description escapes names and marks missing ones', () => {
 
 - [ ] **Step 6: Darstellung prüfen.** Teams auf Desktop und Handy: Umlaute, Zeilenumbrüche, langer Text, Markdown-Zeichen als reiner Text. Stellt Teams `RichTextBlock` nicht sauber dar, in Task 3 auf `TextBlock` mit maskierten Markdown-Zeichen wechseln und die Tests anpassen.
 
-- [ ] **Step 7: Logs prüfen.** Eine falsche URL im Kanal hinterlegen, auslösen, danach in `var/log` nach dem Host und dem Token der URL suchen. Expected: keine Treffer, ein Fehlereintrag mit Kanalname.
+- [ ] **Step 7: Logs prüfen.** Eine falsche URL im Kanal hinterlegen, auslösen, danach in `var/log` nach dem Host und dem Token der URL suchen. Expected: keine Treffer, ein Fehlereintrag mit Kanalname. In Muckidrive steht er in `var/log/teams.muwa.log`.

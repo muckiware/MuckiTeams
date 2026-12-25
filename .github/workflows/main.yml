@@ -1,0 +1,115 @@
+name: Testing
+
+on:
+  push:
+    branches:
+      - dev
+      - main
+  pull_request:
+    branches:
+      - dev
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  MODULE_NAME: MuckiTeamsPlugin
+  # The test bootstrap drops this database; its name has to end in "_test"
+  TEST_DATABASE_URL: "mysql://root:root@127.0.0.1:3306/db_test"
+
+jobs:
+  administration:
+    name: Administration helpers
+    runs-on: ubuntu-latest
+    steps:
+      - name: "Checkout"
+        uses: actions/checkout@v7
+
+      - name: "Install Node"
+        uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+
+      - name: "Run Node tests"
+        run: node --test 'tests/Administration/*.test.mjs'
+
+  ci-current:
+    name: SW ${{ matrix.shopware-versions }}, PHP ${{ matrix.php-versions }}, MySQL ${{ matrix.mysql-versions }}
+    runs-on: ubuntu-latest
+    strategy:
+      max-parallel: 15
+      fail-fast: false
+      matrix:
+        php-versions: [ '8.3', '8.4', '8.5' ]
+        mysql-versions: [ '8.0', '8.4' ]
+        shopware-versions: [ 'v6.6.10.34', 'v6.7.17.1' ]
+    services:
+      mysql:
+        image: mysql:${{ matrix.mysql-versions }}
+        env:
+          MYSQL_DATABASE: db_test
+          MYSQL_ROOT_PASSWORD: root
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -proot"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+
+    steps:
+      - name: Install PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php-versions }}
+          extensions: mbstring, curl, dom, fileinfo, gd, iconv, intl, json, xml, pdo, phar, zip, sodium, pdo_mysql
+          tools: composer:v2
+
+      - name: "Checkout Shopware"
+        uses: actions/checkout@v7
+        with:
+          repository: shopware/production
+          ref: ${{ matrix.shopware-versions }}
+
+      - name: "Checkout plugin"
+        uses: actions/checkout@v7
+        with:
+          path: custom/plugins/${{ env.MODULE_NAME }}
+
+      - name: "Get composer cache directory"
+        id: composer-cache
+        run: echo "dir=$(composer config cache-files-dir)" >> $GITHUB_OUTPUT
+
+      - name: "Cache Composer dependencies"
+        uses: actions/cache@v6
+        with:
+          path: ${{ steps.composer-cache.outputs.dir }}
+          key: ${{ runner.os }}-${{ matrix.php-versions }}-${{ matrix.shopware-versions }}-${{ hashFiles('custom/plugins/*/composer.json') }}
+          restore-keys: |
+            ${{ runner.os }}-${{ matrix.php-versions }}-${{ matrix.shopware-versions }}-
+
+      - name: "Install Shopware dependencies"
+        # The pinned releases are the newest ones without security advisories; Composer refuses affected ones
+        run: |
+          composer req shopware/administration:${{ matrix.shopware-versions }} shopware/core:${{ matrix.shopware-versions }} shopware/elasticsearch:${{ matrix.shopware-versions }} shopware/storefront:${{ matrix.shopware-versions }} --no-update
+          composer install --no-dev
+
+      - name: "Install code tools"
+        run: composer req phpunit/phpunit:^11.5 phpstan/phpstan
+
+      - name: "Install Shopware"
+        run: |
+          echo APP_ENV=dev >> .env
+          echo APP_URL=http://localhost >> .env
+          echo DATABASE_URL=${{ env.TEST_DATABASE_URL }} >> .env
+          echo APP_SECRET=$(openssl rand -hex 32) >> .env
+          bin/console system:install --basic-setup
+
+      - name: "Run PHPUnit tests"
+        run: ./vendor/bin/phpunit --configuration="custom/plugins/${{ env.MODULE_NAME }}"
+
+      - name: "Run PHPStan"
+        working-directory: custom/plugins/${{ env.MODULE_NAME }}
+        run: ../../../vendor/bin/phpstan analyse -n --no-progress

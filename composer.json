@@ -1,0 +1,54 @@
+{
+	"name" : "muckiware/teams-plugin",
+	"description" : "Muckiware Teams Plugin for Shopware 6",
+	"version": "v0.1.0",
+	"keywords": [
+		"shopware6",
+		"teams",
+		"flow",
+		"notification",
+		"plugin"
+	],
+	"type" : "shopware-platform-plugin",
+	"license" : "MIT",
+	"authors": [
+		{
+			"name": "muckiware"
+		}
+	],
+	"extra" : {
+		"shopware-plugin-class" : "MuckiTeamsPlugin\\MuckiTeamsPlugin",
+		"copyright" : "(c) by muckiware",
+		"label" : {
+			"de-DE" : "Mucki Teams",
+			"en-GB" : "Mucki Teams"
+		}
+	},
+	"require" : {
+		"php" : "~8.3.0 || ~8.4.0 || ~8.5.0",
+		"ext-sodium": "*",
+		"shopware/core": "~6.6.10.14 || ~6.7.6"
+	},
+	"require-dev" : {
+		"phpstan/phpstan" : "*"
+	},
+	"autoload" : {
+		"psr-4" : {
+			"MuckiTeamsPlugin\\" : "src/"
+		}
+	},
+	"autoload-dev": {
+		"psr-4": {
+			"MuckiTeamsPlugin\\tests\\": "tests/"
+		}
+	},
+	"config": {
+		"allow-plugins": {
+			"symfony/runtime": true,
+			"php-http/discovery": false
+		}
+	},
+	"scripts": {
+		"phpstan": "./vendor/bin/phpstan analyse -n --no-progress"
+	}
+}

@@ -1,0 +1,68 @@
+{% block muwa_teams_channel_modal %}
+<sw-modal
+    class="muwa-teams-channel-modal"
+    :title="title"
+    variant="small"
+    :closable="!isSaving"
+    @modal-close="onClose"
+>
+    {% block muwa_teams_channel_modal_content %}
+    <sw-alert
+        v-for="errorKey in errorKeys"
+        :key="errorKey"
+        class="muwa-teams-channel-modal__error"
+        :variant="errorVariant"
+    >
+        {{ $tc(errorKey) }}
+    </sw-alert>
+
+    {# The input of 6.6 reads "maxlength", mt-text-field of 6.7 only its "max-length" prop #}
+    <sw-text-field
+        v-model:value="form.name"
+        class="muwa-teams-channel-modal__name"
+        :label="$tc('muwa-teams-channel.modal.nameLabel')"
+        :maxlength="nameMaxLength"
+        :max-length="nameMaxLength"
+        :disabled="isSaving"
+        required
+    />
+
+    <sw-password-field
+        v-model:value="form.webhookUrl"
+        class="muwa-teams-channel-modal__url"
+        :label="$tc('muwa-teams-channel.modal.urlLabel')"
+        :placeholder="urlPlaceholder"
+        :disabled="isSaving"
+        :required="urlRequired"
+        autocomplete="new-password"
+    />
+
+    <p class="muwa-teams-channel-modal__url-hint">
+        {{ urlHint }}
+    </p>
+    {% endblock %}
+
+    {% block muwa_teams_channel_modal_footer %}
+    <template #modal-footer>
+        <sw-button
+            size="small"
+            :disabled="isSaving"
+            @click="onClose"
+        >
+            {{ $tc('global.default.cancel') }}
+        </sw-button>
+        <sw-button-process
+            class="muwa-teams-channel-modal__save"
+            variant="primary"
+            size="small"
+            :is-loading="isSaving"
+            :process-success="false"
+            :disabled="isSaving"
+            @click="onSave"
+        >
+            {{ $tc('global.default.save') }}
+        </sw-button-process>
+    </template>
+    {% endblock %}
+</sw-modal>
+{% endblock %}

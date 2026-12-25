@@ -1,0 +1,122 @@
+{% block sw_flow_teams_send_modal %}
+<sw-modal
+    class="sw-flow-teams-send-modal"
+    :title="$tc('muwa-teams-flow.actionLabel')"
+    :closable="false"
+    :is-loading="isLoading"
+    @modal-close="onClose"
+>
+    {% block sw_flow_teams_send_modal_content %}
+    <template v-if="!isLoading">
+        {% block sw_flow_teams_send_modal_no_channels %}
+        <sw-alert
+            v-if="showNoChannels"
+            class="sw-flow-teams-send-modal__no-channels"
+            variant="info"
+        >
+            {{ $tc('muwa-teams-flow.noChannels') }}
+            {# A new tab, because leaving the page would discard the changes of the flow #}
+            <router-link
+                v-if="canOpenChannels"
+                target="_blank"
+                rel="noopener"
+                :to="{ name: 'muwa.teams.channel.index' }"
+            >
+                {{ $tc('muwa-teams-flow.openChannels') }}
+            </router-link>
+        </sw-alert>
+        {% endblock %}
+
+        {% block sw_flow_teams_send_modal_channel %}
+        <sw-entity-single-select
+            v-model:value="form.teamsChannelId"
+            class="sw-flow-teams-send-modal__channel"
+            entity="muwa_teams_channel"
+            required
+            :criteria="channelCriteria"
+            :label="$tc('muwa-teams-flow.channel')"
+            :placeholder="$tc('muwa-teams-flow.channelPlaceholder')"
+            :error="channelError"
+            @update:value="onFieldChange('teamsChannelId')"
+        >
+            {# Not sw-highlight-text, the default of the core: it renders the name as HTML #}
+            <template #result-label-property="{ item }">
+                {{ item.name }}
+            </template>
+        </sw-entity-single-select>
+        {% endblock %}
+
+        {% block sw_flow_teams_send_modal_mail_template %}
+        <sw-entity-single-select
+            v-model:value="form.mailTemplateId"
+            class="sw-flow-teams-send-modal__mail-template"
+            entity="mail_template"
+            label-property="description"
+            required
+            :criteria="templateCriteria"
+            :label="$tc('muwa-teams-flow.mailTemplate')"
+            :placeholder="$tc('muwa-teams-flow.mailTemplatePlaceholder')"
+            :error="templateError"
+            @update:value="onFieldChange('mailTemplateId')"
+        >
+            <template #selection-label-property="{ item }">
+                <strong>{{ item.translated?.description }}</strong>
+                <template v-if="item.translated?.description">
+                    -
+                </template>
+                {{ item.mailTemplateType?.translated?.name }}
+            </template>
+
+            <template #result-label-property="{ item }">
+                <strong>{{ item.translated?.description }}</strong>
+                <template v-if="item.translated?.description">
+                    -
+                </template>
+                {{ item.mailTemplateType?.translated?.name }}
+            </template>
+        </sw-entity-single-select>
+        {% endblock %}
+
+        {% block sw_flow_teams_send_modal_message_content %}
+        <sw-single-select
+            v-model:value="form.messageContent"
+            class="sw-flow-teams-send-modal__message-content"
+            :options="contentOptions"
+            :label="$tc('muwa-teams-flow.messageContent')"
+        />
+        {% endblock %}
+
+        {% block sw_flow_teams_send_modal_privacy_hint %}
+        <sw-alert
+            v-if="showPrivacyHint"
+            class="sw-flow-teams-send-modal__privacy-hint"
+            variant="info"
+        >
+            {{ $tc('muwa-teams-flow.privacyHint') }}
+        </sw-alert>
+        {% endblock %}
+    </template>
+    {% endblock %}
+
+    {% block sw_flow_teams_send_modal_footer %}
+    <template #modal-footer>
+        <sw-button
+            class="sw-flow-teams-send-modal__cancel-button"
+            size="small"
+            @click="onClose"
+        >
+            {{ $tc('global.default.cancel') }}
+        </sw-button>
+        <sw-button
+            class="sw-flow-teams-send-modal__save-button"
+            variant="primary"
+            size="small"
+            :disabled="isLoading"
+            @click="onSave"
+        >
+            {{ sequence.id ? $tc('sw-flow.modals.buttonSaveAction') : $tc('sw-flow.modals.buttonAddAction') }}
+        </sw-button>
+    </template>
+    {% endblock %}
+</sw-modal>
+{% endblock %}
