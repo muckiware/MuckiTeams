@@ -19,13 +19,14 @@ node --test 'tests/Administration/*.test.mjs'   # in the plugin directory, Node 
 
 ## Architecture
 
-- `Channel/`: `ChannelStore` is the only writer of channels (validation, encryption);
-  `ChannelUsageFinder` backs the delete guard.
+- `Channel/`: `ChannelStore` is the only writer of name and URL (validation, encryption);
+  `DeliveryRecorder` writes the `last_delivery_*` columns with plain SQL (keeps `updated_at`, which the
+  list shows as the last change by a user); `ChannelUsageFinder` backs the delete guard.
 - `Flow/`: `SendTeamsMessageAction` asks `SensitiveEventGuard`, `TemplateRenderer` renders, only the
   finished text goes into `SendTeamsMessage`. The action never throws.
-- `MessageQueue/SendTeamsMessageHandler`: delivers and schedules retries itself.
+- `MessageQueue/SendTeamsMessageHandler`: delivers, records the result and schedules retries itself.
 - `Delivery/`: `TeamsClient` returns a `DeliveryResult`; `Message/` cuts the text and builds the card.
-- `Controller/TeamsChannelController`: save, test, status. `Subscriber/`: `TeamsAware`, delete guard.
+- `Controller/TeamsChannelController`: save, test (records the result), status. `Subscriber/`: `TeamsAware`, delete guard.
 - `Setup/FlowRolePrivileges`: stored role privileges (activate, update, uninstall).
 - Administration: testable logic lives in `helper/` files; tests in `tests/Administration`.
 - Services are declared in `src/Resources/config/services.xml`, no autowiring.

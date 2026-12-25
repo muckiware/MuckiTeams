@@ -17,6 +17,10 @@
             <argument type="service" id="MuckiTeamsPlugin\Channel\WebhookUrlValidator"/>
         </service>
 
+        <service id="MuckiTeamsPlugin\Channel\DeliveryRecorder">
+            <argument type="service" id="Doctrine\DBAL\Connection"/>
+        </service>
+
         <service id="MuckiTeamsPlugin\Channel\ChannelUsageFinder">
             <argument type="service" id="Doctrine\DBAL\Connection"/>
         </service>
@@ -42,6 +46,7 @@
         <service id="MuckiTeamsPlugin\MessageQueue\SendTeamsMessageHandler">
             <argument type="service" id="MuckiTeamsPlugin\Channel\ChannelStore"/>
             <argument type="service" id="MuckiTeamsPlugin\Delivery\TeamsClient"/>
+            <argument type="service" id="MuckiTeamsPlugin\Channel\DeliveryRecorder"/>
             <argument type="service" id="messenger.default_bus"/>
             <argument type="service" id="Psr\Log\LoggerInterface"/>
             <tag name="messenger.message_handler"/>
@@ -79,6 +84,7 @@
         <service id="MuckiTeamsPlugin\Controller\TeamsChannelController" public="true">
             <argument type="service" id="MuckiTeamsPlugin\Channel\ChannelStore"/>
             <argument type="service" id="MuckiTeamsPlugin\Delivery\TeamsClient"/>
+            <argument type="service" id="MuckiTeamsPlugin\Channel\DeliveryRecorder"/>
             <argument type="service" id="Shopware\Core\System\Locale\LanguageLocaleCodeProvider"/>
             <argument type="service" id="Psr\Log\LoggerInterface"/>
         </service>

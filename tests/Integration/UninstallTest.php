@@ -24,6 +24,7 @@ use Shopware\Core\Framework\Uuid\Uuid;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 
 use MuckiTeamsPlugin\Migration\Migration1798182000CreateTeamsChannel;
+use MuckiTeamsPlugin\Migration\Migration1798200000AddDeliveryStatus;
 use MuckiTeamsPlugin\MuckiTeamsPlugin;
 
 /**
@@ -71,6 +72,7 @@ final class UninstallTest extends TestCase
         $this->connection()->delete('acl_role', ['name' => self::NAME]);
 
         (new Migration1798182000CreateTeamsChannel())->update($this->connection());
+        (new Migration1798200000AddDeliveryStatus())->update($this->connection());
         $this->connection()->executeStatement('DELETE FROM `muwa_teams_channel`');
         foreach ($this->storedChannels as $channel) {
             $this->connection()->insert('muwa_teams_channel', $channel);

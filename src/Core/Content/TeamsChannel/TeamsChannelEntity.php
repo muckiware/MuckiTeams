@@ -44,4 +44,67 @@ final class TeamsChannelEntity extends Entity
     {
         $this->webhookUrl = $webhookUrl;
     }
+
+    /**
+     * Value of DeliveryStatus, null before the first attempt.
+     */
+    protected ?string $lastDeliveryStatus = null;
+
+    protected ?string $lastDeliveryReason = null;
+
+    protected ?int $lastDeliveryHttpStatus = null;
+
+    protected ?\DateTimeInterface $lastDeliveryAt = null;
+
+    protected ?\DateTimeInterface $lastSuccessAt = null;
+
+    public function getLastDeliveryStatus(): ?string
+    {
+        return $this->lastDeliveryStatus;
+    }
+
+    public function setLastDeliveryStatus(?string $lastDeliveryStatus): void
+    {
+        $this->lastDeliveryStatus = $lastDeliveryStatus;
+    }
+
+    public function getLastDeliveryReason(): ?string
+    {
+        return $this->lastDeliveryReason;
+    }
+
+    public function setLastDeliveryReason(?string $lastDeliveryReason): void
+    {
+        $this->lastDeliveryReason = $lastDeliveryReason;
+    }
+
+    public function getLastDeliveryHttpStatus(): ?int
+    {
+        return $this->lastDeliveryHttpStatus;
+    }
+
+    public function setLastDeliveryHttpStatus(?int $lastDeliveryHttpStatus): void
+    {
+        $this->lastDeliveryHttpStatus = $lastDeliveryHttpStatus;
+    }
+
+    public function getLastDeliveryAt(): ?\DateTimeInterface
+    {
+        return $this->lastDeliveryAt;
+    }
+
+    public function setLastDeliveryAt(?\DateTimeInterface $lastDeliveryAt): void
+    {
+        $this->lastDeliveryAt = $lastDeliveryAt;
+    }
+
+    public function getLastSuccessAt(): ?\DateTimeInterface
+    {
+        return $this->lastSuccessAt;
+    }
+
+    public function setLastSuccessAt(?\DateTimeInterface $lastSuccessAt): void
+    {
+        $this->lastSuccessAt = $lastSuccessAt;
+    }
 }

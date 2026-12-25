@@ -20,6 +20,9 @@ use Shopware\Core\Test\TestDefaults;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 
+use MuckiTeamsPlugin\Channel\DeliveryRecorder;
+use MuckiTeamsPlugin\Delivery\DeliveryResult;
+use MuckiTeamsPlugin\Delivery\DeliveryStatus;
 use MuckiTeamsPlugin\Setup\FlowRolePrivileges;
 
 /**
@@ -91,6 +94,49 @@ final class TeamsChannelApiTest extends TestCase
 
         self::assertSame(200, $response->getStatusCode(), (string) $response->getContent());
         self::assertSame('ok', $this->decode($response)['statuses'][$id]);
+    }
+
+    public function testLastDeliveryIsReadableButNoChange(): void
+    {
+        $id = $this->createChannel('Ops');
+        $recorder = new DeliveryRecorder($this->connection());
+
+        self::assertTrue($recorder->record($id, new DeliveryResult(DeliveryStatus::Accepted, 202, 'ok')));
+        self::assertTrue($recorder->record($id, new DeliveryResult(DeliveryStatus::Failed, 404, 'http_error')));
+
+        $channel = $this->decode($this->request('GET', '/api/muwa-teams-channel/' . $id))['data'];
+        $attributes = $channel['attributes'] ?? $channel;
+        self::assertSame('failed', $attributes['lastDeliveryStatus']);
+        self::assertSame('http_error', $attributes['lastDeliveryReason']);
+        self::assertSame(404, $attributes['lastDeliveryHttpStatus']);
+        self::assertNotNull($attributes['lastDeliveryAt']);
+        self::assertNotNull($attributes['lastSuccessAt']);
+        self::assertNull($attributes['updatedAt']);
+    }
+
+    public function testNewUrlForgetsTheLastDelivery(): void
+    {
+        $id = $this->createChannel('Ops');
+        (new DeliveryRecorder($this->connection()))->record($id, new DeliveryResult(DeliveryStatus::Failed, 404, 'http_error'));
+
+        $this->saveChannel(['id' => $id, 'name' => 'Ops', 'webhookUrl' => 'https://example.com/hook?sig=new-secret']);
+
+        self::assertNull($this->connection()->fetchOne(
+            'SELECT last_delivery_status FROM muwa_teams_channel WHERE id = :id',
+            ['id' => Uuid::fromHexToBytes($id)]
+        ));
+    }
+
+    public function testDeliveryCannotBePatched(): void
+    {
+        $id = $this->createChannel('Ops');
+
+        $this->request('PATCH', '/api/muwa-teams-channel/' . $id, ['lastDeliveryStatus' => 'accepted']);
+
+        self::assertNull($this->connection()->fetchOne(
+            'SELECT last_delivery_status FROM muwa_teams_channel WHERE id = :id',
+            ['id' => Uuid::fromHexToBytes($id)]
+        ));
     }
 
     public function testUrlCannotBePatched(): void

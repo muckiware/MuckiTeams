@@ -12,6 +12,7 @@
     "columns": {
       "name": "Name",
       "status": "Webhook URL",
+      "delivery": "Last delivery",
       "changedAt": "Changed on"
     },
     "status": {
@@ -19,6 +20,20 @@
       "unreadable": "Enter URL again",
       "unknown": "unknown",
       "testing": "Sending test message …"
+    },
+    "delivery": {
+      "none": "none yet",
+      "accepted": "accepted",
+      "throttled": "throttled, will be retried",
+      "retry": "disrupted, will be retried",
+      "workflowMissing": "Workflow not found",
+      "accessDenied": "Access denied (HTTP {status})",
+      "urlUnreadable": "URL unreadable",
+      "networkError": "Teams unreachable",
+      "failed": "rejected (HTTP {status})",
+      "lastAttempt": "Attempt: {date}",
+      "lastSuccess": "Last success: {date}",
+      "hint": "\"Last delivery\" shows the result of the last flow or test message. \"Workflow not found\" usually means the workflow or the channel was deleted in Teams. If it says \"accepted\" but the message is missing in the channel, open the run history under \"Workflows\" in Teams. It shows whether posting to the channel failed, for example because the channel was deleted."
     },
     "empty": {
       "title": "No Teams channels yet",

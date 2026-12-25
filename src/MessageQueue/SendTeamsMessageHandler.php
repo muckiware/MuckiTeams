@@ -17,6 +17,7 @@ use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Stamp\DelayStamp;
 
 use MuckiTeamsPlugin\Channel\ChannelStore;
+use MuckiTeamsPlugin\Channel\DeliveryRecorder;
 use MuckiTeamsPlugin\Core\Content\TeamsChannel\TeamsChannelEntity;
 use MuckiTeamsPlugin\Core\Defaults as PluginDefaults;
 use MuckiTeamsPlugin\Core\LogText;
@@ -43,6 +44,7 @@ final class SendTeamsMessageHandler
     public function __construct(
         private readonly ChannelStore $channels,
         private readonly TeamsClient $client,
+        private readonly DeliveryRecorder $recorder,
         private readonly MessageBusInterface $bus,
         protected LoggerInterface $logger
     )
@@ -53,6 +55,9 @@ final class SendTeamsMessageHandler
         $channel = $this->channels->get($message->channelId, Context::createDefaultContext());
         $result = $this->deliver($channel, $message);
         $details = $this->describe($channel, $message, $result);
+        if ($channel !== null && !$this->recorder->record($channel->getId(), $result)) {
+            $this->logger->warning('Teams delivery status not stored: ' . $details, PluginDefaults::DEFAULT_LOGGER_CONFIG);
+        }
 
         if ($result->status === DeliveryStatus::Accepted) {
             $this->logger->info('Teams message accepted: ' . $details, PluginDefaults::DEFAULT_LOGGER_CONFIG);

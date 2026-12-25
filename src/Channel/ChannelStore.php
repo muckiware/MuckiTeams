@@ -30,6 +30,14 @@ use MuckiTeamsPlugin\Exception\WebhookUrlUnreadableException;
  */
 final class ChannelStore
 {
+    private const NO_DELIVERY = [
+        'lastDeliveryStatus' => null,
+        'lastDeliveryReason' => null,
+        'lastDeliveryHttpStatus' => null,
+        'lastDeliveryAt' => null,
+        'lastSuccessAt' => null,
+    ];
+
     /**
      * @param EntityRepository<TeamsChannelCollection> $channelRepository
      */
@@ -58,6 +66,8 @@ final class ChannelStore
         $payload = ['id' => $id ?? Uuid::randomHex(), 'name' => $name];
         if (trim($webhookUrl ?? '') !== '') {
             $payload['webhookUrl'] = $this->cipher->encrypt($this->validator->normalize($webhookUrl));
+            // The last delivery belongs to the old URL
+            $payload += $id === null ? [] : self::NO_DELIVERY;
         } elseif ($id === null) {
             throw new InvalidChannelException('URL_REQUIRED');
         }
@@ -125,7 +135,7 @@ final class ChannelStore
     }
 
     /**
-     * @param array<string, string> $payload
+     * @param array<string, ?string> $payload
      */
     private function write(array $payload, bool $isNew, Context $context): void
     {

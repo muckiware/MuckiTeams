@@ -13,6 +13,7 @@ namespace MuckiTeamsPlugin\tests\Unit\Delivery;
 
 use Doctrine\DBAL\Connection;
 use MuckiTeamsPlugin\Channel\ChannelStore;
+use MuckiTeamsPlugin\Channel\DeliveryRecorder;
 use MuckiTeamsPlugin\Channel\ChannelUsageFinder;
 use MuckiTeamsPlugin\Controller\TeamsChannelController;
 use MuckiTeamsPlugin\Delivery\TeamsClient;
@@ -66,7 +67,7 @@ final class DeliveryServicesTest extends TestCase
         self::assertTrue($definition->hasTag('messenger.message_handler'));
         self::assertFalse($definition->isAutowired());
         self::assertSame(
-            [ChannelStore::class, TeamsClient::class, 'messenger.default_bus', LoggerInterface::class],
+            [ChannelStore::class, TeamsClient::class, DeliveryRecorder::class, 'messenger.default_bus', LoggerInterface::class],
             array_map(strval(...), $definition->getArguments())
         );
     }
@@ -106,7 +107,10 @@ final class DeliveryServicesTest extends TestCase
         self::assertTrue($definition->isPublic());
         self::assertFalse($definition->isAutowired());
         self::assertSame(
-            [ChannelStore::class, TeamsClient::class, LanguageLocaleCodeProvider::class, LoggerInterface::class],
+            [
+                ChannelStore::class, TeamsClient::class, DeliveryRecorder::class,
+                LanguageLocaleCodeProvider::class, LoggerInterface::class,
+            ],
             array_map(strval(...), $definition->getArguments())
         );
     }

@@ -11,6 +11,7 @@
  */
 namespace MuckiTeamsPlugin\tests\Unit\Controller;
 
+use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Driver\Exception as DriverExceptionInterface;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -34,6 +35,7 @@ use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\Routing\Attribute\Route;
 
 use MuckiTeamsPlugin\Channel\ChannelStore;
+use MuckiTeamsPlugin\Channel\DeliveryRecorder;
 use MuckiTeamsPlugin\Channel\WebhookUrlCipher;
 use MuckiTeamsPlugin\Channel\WebhookUrlValidator;
 use MuckiTeamsPlugin\Controller\TeamsChannelController;
@@ -68,6 +70,9 @@ final class TeamsChannelControllerTest extends TestCase
 
     /** @var list<string> */
     private array $sentBodies = [];
+
+    /** @var list<array<string, mixed>> */
+    private array $recorded = [];
 
     /** @var AbstractLogger&object{entries: list<array{level: mixed, message: string, context: array<mixed>}>} */
     private AbstractLogger $logger;
@@ -268,6 +273,29 @@ final class TeamsChannelControllerTest extends TestCase
         $this->assertErrorLog('Teams test message failed: channel "Ops", status failed, HTTP -, reason url_unreadable');
     }
 
+    public function testTestResultIsRecordedAtTheChannel(): void
+    {
+        $this->stored = $this->channel();
+        $this->httpStatus = 404;
+
+        $this->sendTest($this->stored->getId());
+
+        self::assertCount(1, $this->recorded);
+        self::assertSame('failed', $this->recorded[0]['status']);
+        self::assertSame(404, $this->recorded[0]['httpStatus']);
+    }
+
+    public function testExistingChannelWithNewUrlForgetsTheLastDelivery(): void
+    {
+        $this->stored = $this->channel();
+
+        $this->save(['id' => $this->stored->getId(), 'name' => 'Ops', 'webhookUrl' => self::URL]);
+
+        self::assertNull($this->writes[0]['lastDeliveryStatus']);
+        self::assertNull($this->writes[0]['lastSuccessAt']);
+        self::assertArrayHasKey('lastDeliveryAt', $this->writes[0]);
+    }
+
     public function testUnknownChannelCannotBeTested(): void
     {
         $this->assertRejected('CHANNEL_NOT_FOUND', $this->sendTest(Uuid::randomHex()));
@@ -320,9 +348,22 @@ final class TeamsChannelControllerTest extends TestCase
         return new TeamsChannelController(
             new ChannelStore($this->repository(), $this->cipher, new WebhookUrlValidator()),
             new TeamsClient($http, new AdaptiveCardBuilder()),
+            new DeliveryRecorder($this->connection()),
             new LanguageLocaleCodeProvider($languages),
             $this->logger
         );
+    }
+
+    private function connection(): Connection
+    {
+        $connection = $this->createMock(Connection::class);
+        $connection->method('executeStatement')->willReturnCallback(function (string $sql, array $params): int {
+            $this->recorded[] = $params;
+
+            return 1;
+        });
+
+        return $connection;
     }
 
     private function repository(): EntityRepository

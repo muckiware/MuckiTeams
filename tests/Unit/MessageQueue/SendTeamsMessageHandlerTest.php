@@ -11,6 +11,7 @@
  */
 namespace MuckiTeamsPlugin\tests\Unit\MessageQueue;
 
+use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\AbstractLogger;
@@ -28,6 +29,7 @@ use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Stamp\DelayStamp;
 
 use MuckiTeamsPlugin\Channel\ChannelStore;
+use MuckiTeamsPlugin\Channel\DeliveryRecorder;
 use MuckiTeamsPlugin\Channel\WebhookUrlCipher;
 use MuckiTeamsPlugin\Channel\WebhookUrlValidator;
 use MuckiTeamsPlugin\Core\Content\TeamsChannel\TeamsChannelCollection;
@@ -38,7 +40,7 @@ use MuckiTeamsPlugin\MessageQueue\SendTeamsMessage;
 use MuckiTeamsPlugin\MessageQueue\SendTeamsMessageHandler;
 
 /**
- * Real channel store and client, faked repository, transport, bus and logger.
+ * Real channel store, client and recorder; faked repository, transport, database, bus and logger.
  */
 final class SendTeamsMessageHandlerTest extends TestCase
 {
@@ -55,6 +57,11 @@ final class SendTeamsMessageHandlerTest extends TestCase
     private int $httpStatus = 200;
 
     private ?\Throwable $dispatchError = null;
+
+    private bool $recordFails = false;
+
+    /** @var list<array<string, mixed>> */
+    private array $recorded = [];
 
     private MockHttpClient $http;
 
@@ -175,9 +182,55 @@ final class SendTeamsMessageHandlerTest extends TestCase
         $this->assertLog('info', 'Teams message accepted: channel "Ops forged line", event "backup failed ", HTTP 200, attempt 1, reason ok');
     }
 
+    public function testEveryAttemptIsRecordedAtTheChannel(): void
+    {
+        $this->handle();
+        $this->httpStatus = 503;
+        $this->handle();
+        $this->httpStatus = 404;
+        $this->handle();
+
+        self::assertSame(
+            [['accepted', 'ok', 200], ['retry', 'http_error', 503], ['failed', 'http_error', 404]],
+            array_map(fn (array $params) => [$params['status'], $params['reason'], $params['httpStatus']], $this->recorded)
+        );
+    }
+
+    public function testMissingChannelIsNotRecorded(): void
+    {
+        $this->channel = null;
+
+        $this->handle();
+
+        self::assertSame([], $this->recorded);
+    }
+
+    public function testUnreadableUrlIsRecorded(): void
+    {
+        $this->channel = $this->channel('Ops', (new WebhookUrlCipher('other-secret'))->encrypt(self::URL));
+
+        $this->handle();
+
+        self::assertSame('url_unreadable', $this->recorded[0]['reason']);
+    }
+
+    public function testRecordingErrorIsLoggedAndDeliveryGoesOn(): void
+    {
+        $this->recordFails = true;
+
+        $this->handle();
+
+        self::assertSame(1, $this->http->getRequestsCount());
+        self::assertSame(['warning', 'info'], array_column($this->logger->entries, 'level'));
+        self::assertSame(
+            'Teams delivery status not stored: channel "Ops", event "backup.failed", HTTP 200, attempt 1, reason ok',
+            $this->logger->entries[0]['message']
+        );
+    }
+
     private function handle(int $attempt = 1, string $eventName = 'backup.failed'): void
     {
-        $handler = new SendTeamsMessageHandler($this->store(), $this->client(), $this->bus(), $this->logger());
+        $handler = new SendTeamsMessageHandler($this->store(), $this->client(), $this->recorder(), $this->bus(), $this->logger());
 
         $handler(new SendTeamsMessage($this->channelId, self::TITLE, self::TEXT, $eventName, $attempt));
     }
@@ -222,6 +275,21 @@ final class SendTeamsMessageHandlerTest extends TestCase
     private function client(): TeamsClient
     {
         return new TeamsClient($this->http, new AdaptiveCardBuilder());
+    }
+
+    private function recorder(): DeliveryRecorder
+    {
+        $connection = $this->createMock(Connection::class);
+        $connection->method('executeStatement')->willReturnCallback(function (string $sql, array $params): int {
+            if ($this->recordFails) {
+                throw new \RuntimeException('database gone');
+            }
+            $this->recorded[] = $params;
+
+            return 1;
+        });
+
+        return new DeliveryRecorder($connection);
     }
 
     private function bus(): MessageBusInterface

@@ -35,9 +35,27 @@ const URL_HINTS = new Map([
     ['unreadable', 'urlHintUnreadable'],
 ]);
 
+/**
+ * Failed deliveries with an own text, by HTTP status. Teams answers 404 when the workflow was deleted.
+ */
+const FAILED_DELIVERIES = new Map([
+    [404, 'workflowMissing'],
+    [401, 'accessDenied'],
+    [403, 'accessDenied'],
+]);
+
+const FAILED_REASONS = new Map([
+    ['url_unreadable', 'urlUnreadable'],
+    ['network_error', 'networkError'],
+]);
+
+const DELIVERY_KEYS = ['none', 'accepted', 'throttled', 'retry', 'workflowMissing', 'accessDenied', 'urlUnreadable',
+    'networkError', 'failed'];
+
 const errorKey = (name) => `${SNIPPET}.errors.${name}`;
 const testKey = (name) => `${SNIPPET}.test.${name}`;
 const statusKey = (name) => `${SNIPPET}.status.${name}`;
+const deliveryKey = (name) => `${SNIPPET}.delivery.${name}`;
 const modalKey = (name) => `${SNIPPET}.modal.${name}`;
 const trimmed = (value) => (value ?? '').trim();
 
@@ -164,6 +182,42 @@ export function channelStatusKey(status) {
 }
 
 /**
+ * @param {?string} reason
+ * @param {?number} httpStatus
+ * @returns {string}
+ */
+function failedDelivery(reason, httpStatus) {
+    return FAILED_REASONS.get(reason) ?? FAILED_DELIVERIES.get(httpStatus) ?? 'failed';
+}
+
+/**
+ * Text and colour of the last delivery attempt of a channel: a flow message or a test message.
+ *
+ * @param {?{lastDeliveryStatus: ?string, lastDeliveryReason: ?string, lastDeliveryHttpStatus: ?number}} channel
+ * @returns {{key: string, variant: string, params: {status: string}}}
+ */
+export function describeDelivery(channel) {
+    const status = channel?.lastDeliveryStatus;
+    const reason = channel?.lastDeliveryReason;
+    const httpStatus = channel?.lastDeliveryHttpStatus ?? null;
+    const params = { status: String(httpStatus ?? '–') };
+
+    if (status === 'accepted') {
+        return { key: deliveryKey('accepted'), variant: 'success', params };
+    }
+
+    if (status === 'retry') {
+        return { key: deliveryKey(reason === 'throttled' ? 'throttled' : 'retry'), variant: 'warning', params };
+    }
+
+    if (status === 'failed') {
+        return { key: deliveryKey(failedDelivery(reason, httpStatus)), variant: 'danger', params };
+    }
+
+    return { key: deliveryKey('none'), variant: 'neutral', params };
+}
+
+/**
  * @returns {string[]} every snippet key this helper can return
  */
 export function snippetKeys() {
@@ -172,5 +226,6 @@ export function snippetKeys() {
         ...['ok', ...FAILED_TESTS.values(), GENERAL].map(testKey),
         ...[...STATUSES, 'unknown'].map(statusKey),
         ...['urlHintCreate', ...URL_HINTS.values(), 'urlHintUnknown'].map(modalKey),
+        ...DELIVERY_KEYS.map(deliveryKey),
     ];
 }

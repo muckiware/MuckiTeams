@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import {
     buildSavePayload,
     channelStatusKey,
+    describeDelivery,
     describeError,
     describeTestResult,
     formErrorKeys,
@@ -129,6 +130,46 @@ test('channel status', () => {
     assert.equal(channelStatusKey('ok'), 'muwa-teams-channel.status.ok');
     assert.equal(channelStatusKey('unreadable'), 'muwa-teams-channel.status.unreadable');
     assert.equal(channelStatusKey(undefined), 'muwa-teams-channel.status.unknown');
+});
+
+const delivery = (lastDeliveryStatus, lastDeliveryReason, lastDeliveryHttpStatus = null) => ({
+    lastDeliveryStatus, lastDeliveryReason, lastDeliveryHttpStatus,
+});
+
+test('channel without a delivery', () => {
+    assert.deepEqual(describeDelivery(delivery(null, null)), {
+        key: 'muwa-teams-channel.delivery.none', variant: 'neutral', params: { status: '–' },
+    });
+    assert.equal(describeDelivery(undefined).key, 'muwa-teams-channel.delivery.none');
+});
+test('accepted delivery', () => {
+    assert.deepEqual(describeDelivery(delivery('accepted', 'ok', 202)), {
+        key: 'muwa-teams-channel.delivery.accepted', variant: 'success', params: { status: '202' },
+    });
+});
+test('deliveries that are retried', () => {
+    assert.equal(describeDelivery(delivery('retry', 'throttled', 429)).key, 'muwa-teams-channel.delivery.throttled');
+    assert.equal(describeDelivery(delivery('retry', 'http_error', 503)).key, 'muwa-teams-channel.delivery.retry');
+    assert.equal(describeDelivery(delivery('retry', 'network_error')).variant, 'warning');
+});
+test('failed deliveries name the likely cause', () => {
+    const expected = [
+        [delivery('failed', 'http_error', 404), 'workflowMissing'],
+        [delivery('failed', 'http_error', 401), 'accessDenied'],
+        [delivery('failed', 'http_error', 403), 'accessDenied'],
+        [delivery('failed', 'url_unreadable'), 'urlUnreadable'],
+        [delivery('failed', 'network_error'), 'networkError'],
+        [delivery('failed', 'http_error', 400), 'failed'],
+        [delivery('failed', 'channel_missing'), 'failed'],
+    ];
+    expected.forEach(([channel, key]) => {
+        const result = describeDelivery(channel);
+        assert.equal(result.key, `muwa-teams-channel.delivery.${key}`);
+        assert.equal(result.variant, 'danger');
+    });
+});
+test('an unknown status is never shown as accepted', () => {
+    assert.equal(describeDelivery(delivery('something_new', 'ok', 200)).key, 'muwa-teams-channel.delivery.none');
 });
 
 ['de-DE', 'en-GB'].forEach((locale) => {

@@ -1,5 +1,5 @@
 import template from './muwa-teams-channel-list.html.twig';
-import { channelStatusKey, describeError, describeTestResult } from '../../helper/channel-form';
+import { channelStatusKey, describeDelivery, describeError, describeTestResult } from '../../helper/channel-form';
 
 const { Mixin } = Shopware;
 const { Criteria } = Shopware.Data;
@@ -49,6 +49,7 @@ export default {
             return [
                 { property: 'name', label: 'muwa-teams-channel.columns.name', primary: true, sortable: false },
                 { property: 'status', label: 'muwa-teams-channel.columns.status', sortable: false },
+                { property: 'delivery', label: 'muwa-teams-channel.columns.delivery', sortable: false },
                 { property: 'changedAt', label: 'muwa-teams-channel.columns.changedAt', sortable: false },
             ];
         },
@@ -96,6 +97,11 @@ export default {
                     name: channel.name,
                     status: statuses[channel.id],
                     changedAt: channel.updatedAt ?? channel.createdAt,
+                    lastDeliveryStatus: channel.lastDeliveryStatus,
+                    lastDeliveryReason: channel.lastDeliveryReason,
+                    lastDeliveryHttpStatus: channel.lastDeliveryHttpStatus,
+                    lastDeliveryAt: channel.lastDeliveryAt,
+                    lastSuccessAt: channel.lastSuccessAt,
                 }));
             } catch {
                 this.channels = [];
@@ -128,6 +134,20 @@ export default {
 
         formatDate(value) {
             return Shopware.Utils.format.date(value, { month: '2-digit', day: '2-digit' }) || '–';
+        },
+
+        deliveryLabel(channel) {
+            const delivery = describeDelivery(channel);
+
+            return this.$tc(delivery.key, delivery.params);
+        },
+
+        deliveryVariant(channel) {
+            return describeDelivery(channel).variant;
+        },
+
+        formatDateTime(value) {
+            return Shopware.Utils.format.date(value) || '–';
         },
 
         isTesting(channel) {
@@ -186,6 +206,9 @@ export default {
             } finally {
                 this.testingIds = this.testingIds.filter((id) => id !== channel.id);
             }
+
+            // The test result is now the last delivery of the channel
+            await this.loadChannels();
         },
 
         onDelete(channel) {

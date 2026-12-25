@@ -58,6 +58,26 @@
                         </sw-label>
                     </template>
 
+                    <template #column-delivery="{ item }">
+                        <sw-label
+                            class="muwa-teams-channel-list__delivery"
+                            :variant="deliveryVariant(item)"
+                            appearance="pill"
+                            size="medium"
+                            :dismissable="false"
+                        >
+                            {{ deliveryLabel(item) }}
+                        </sw-label>
+                        <div
+                            v-if="item.lastDeliveryAt"
+                            class="muwa-teams-channel-list__delivery-dates"
+                        >
+                            <small>{{ $tc('muwa-teams-channel.delivery.lastAttempt', { date: formatDateTime(item.lastDeliveryAt) }) }}</small>
+                            <br>
+                            <small>{{ $tc('muwa-teams-channel.delivery.lastSuccess', { date: formatDateTime(item.lastSuccessAt) }) }}</small>
+                        </div>
+                    </template>
+
                     <template #column-changedAt="{ item }">
                         {{ formatDate(item.changedAt) }}
                     </template>
@@ -87,6 +107,15 @@
                         </sw-context-menu-item>
                     </template>
                 </sw-data-grid>
+                {% endblock %}
+
+                {% block muwa_teams_channel_list_delivery_hint %}
+                <p
+                    v-if="channels.length > 0"
+                    class="muwa-teams-channel-list__delivery-hint"
+                >
+                    <small>{{ $tc('muwa-teams-channel.delivery.hint') }}</small>
+                </p>
                 {% endblock %}
 
                 {% block muwa_teams_channel_list_empty_state %}

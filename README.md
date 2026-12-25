@@ -151,6 +151,27 @@ Limits:
   in the channel.
 - In rare cases a message arrives twice, for example when Teams received it but the answer timed out.
 
+## Last delivery in the channel list
+
+The channel list shows the result of the last delivery attempt of each channel, from a flow or a test
+message, with the time of that attempt and of the last success. Nothing is sent for this: there is no
+periodic check, because Teams can only be checked by posting a visible message.
+
+| Shown                      | Meaning                                                                    |
+|:---------------------------|:---------------------------------------------------------------------------|
+| none yet                   | no message was sent since the channel was created or its URL was changed  |
+| accepted                   | the webhook accepted the message                                           |
+| throttled / disrupted      | the attempt failed and will be retried                                     |
+| Workflow not found         | HTTP 404: the workflow, or the channel with it, was deleted in Teams       |
+| Access denied              | HTTP 401 or 403                                                            |
+| URL unreadable             | the stored URL cannot be decrypted, enter it again                         |
+| Teams unreachable          | network error after the last retry                                         |
+| rejected                   | any other final error, with its HTTP status                                |
+
+If a channel shows "accepted" but the message is missing, the workflow accepted it and failed later.
+Open the run history of the workflow in Teams (**Workflows**): it shows whether posting to the channel
+failed, for example because the channel was deleted. Saving a new webhook URL resets the status.
+
 ## Logging
 
 With [MuckiLogPlugin](https://github.com/muckiware/MuckiLogPlugin) the entries are written to
@@ -160,7 +181,7 @@ are kept.
 | Level     | Logged when                                                                 |
 |:----------|:----------------------------------------------------------------------------|
 | `info`    | a flow message was accepted                                                 |
-| `warning` | a retry is scheduled, or a trigger is blocked                               |
+| `warning` | a retry is scheduled, a trigger is blocked, or the last delivery was not stored |
 | `error`   | a message or test message failed for good, or a flow message was not queued |
 
 Depending on the case an entry names the channel name or ID, the event name, HTTP status, attempt and

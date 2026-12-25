@@ -12,6 +12,7 @@
     "columns": {
       "name": "Name",
       "status": "Webhook-URL",
+      "delivery": "Letzte Zustellung",
       "changedAt": "Geändert am"
     },
     "status": {
@@ -19,6 +20,20 @@
       "unreadable": "URL neu eintragen",
       "unknown": "unbekannt",
       "testing": "Testnachricht wird gesendet …"
+    },
+    "delivery": {
+      "none": "noch keine",
+      "accepted": "angenommen",
+      "throttled": "gedrosselt, wird wiederholt",
+      "retry": "gestört, wird wiederholt",
+      "workflowMissing": "Workflow nicht gefunden",
+      "accessDenied": "Zugriff verweigert (HTTP {status})",
+      "urlUnreadable": "URL nicht lesbar",
+      "networkError": "Teams nicht erreichbar",
+      "failed": "abgelehnt (HTTP {status})",
+      "lastAttempt": "Versuch: {date}",
+      "lastSuccess": "Letzter Erfolg: {date}",
+      "hint": "„Letzte Zustellung“ zeigt das Ergebnis der letzten Flow- oder Testnachricht. „Workflow nicht gefunden“ heißt meist: Der Workflow oder der Kanal wurde in Teams gelöscht. Steht dort „angenommen“, die Nachricht fehlt aber im Kanal, dann öffne in Teams unter „Workflows“ den Ausführungsverlauf. Dort steht, ob das Posten im Kanal fehlgeschlagen ist, zum Beispiel weil der Kanal gelöscht wurde."
     },
     "empty": {
       "title": "Noch keine Teams-Kanäle",

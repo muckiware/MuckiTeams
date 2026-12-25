@@ -15,4 +15,7 @@ All notable changes to this project will be documented in this file.
 - Channels used in flows cannot be deleted.
 - Privileges for Teams channels. Activation and update add read access to channels to all roles with
   `flow.viewer`.
+- Last delivery per channel in the channel list: result, HTTP status, time of the last attempt and of
+  the last success, from flow and test messages. New columns in `muwa_teams_channel`
+  (`Migration1798200000`). A new webhook URL resets them.
 - Shopware 6.6.10.14+ and 6.7.6+.

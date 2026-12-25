@@ -19,6 +19,7 @@ use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\Routing\Attribute\Route;
 
 use MuckiTeamsPlugin\Channel\ChannelStore;
+use MuckiTeamsPlugin\Channel\DeliveryRecorder;
 use MuckiTeamsPlugin\Core\Content\TeamsChannel\TeamsChannelEntity;
 use MuckiTeamsPlugin\Core\Defaults as PluginDefaults;
 use MuckiTeamsPlugin\Core\LogText;
@@ -51,6 +52,7 @@ final class TeamsChannelController
     public function __construct(
         private readonly ChannelStore $channels,
         private readonly TeamsClient $client,
+        private readonly DeliveryRecorder $recorder,
         private readonly LanguageLocaleCodeProvider $locales,
         protected LoggerInterface $logger
     )
@@ -87,6 +89,7 @@ final class TeamsChannelController
 
     /**
      * Sends a fixed message to a stored channel. A failed delivery is a regular result: HTTP 200 with success=false.
+     * The result is stored as the last delivery of the channel.
      */
     #[Route(
         path: '/api/_action/muwa/teams-channel/test',
@@ -107,6 +110,13 @@ final class TeamsChannelController
         $accepted = $result->status === DeliveryStatus::Accepted;
         if (!$accepted) {
             $this->logFailure($channel, $result);
+        }
+
+        if (!$this->recorder->record($channel->getId(), $result)) {
+            $this->logger->warning(
+                sprintf('Teams delivery status not stored: channel "%s"', LogText::singleLine($channel->getName())),
+                PluginDefaults::DEFAULT_LOGGER_CONFIG
+            );
         }
 
         return new JsonResponse([

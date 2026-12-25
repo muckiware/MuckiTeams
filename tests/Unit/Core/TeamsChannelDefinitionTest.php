@@ -59,6 +59,17 @@ final class TeamsChannelDefinitionTest extends TestCase
         }
     }
 
+    public function testDeliveryFieldsAreOnlyWritableInSystemScope(): void
+    {
+        foreach (['lastDeliveryStatus', 'lastDeliveryReason', 'lastDeliveryHttpStatus', 'lastDeliveryAt', 'lastSuccessAt'] as $property) {
+            $flag = $this->getField($property)->getFlag(WriteProtected::class);
+            self::assertInstanceOf(WriteProtected::class, $flag, $property);
+            self::assertTrue($flag->isAllowed(Context::SYSTEM_SCOPE));
+            self::assertFalse($flag->isAllowed(Context::CRUD_API_SCOPE));
+            self::assertFalse($this->getField($property)->is(Required::class));
+        }
+    }
+
     public function testUrlIsNotReadableThroughTheApi(): void
     {
         self::assertFalse($this->getField('webhookUrl')->is(ApiAware::class));
