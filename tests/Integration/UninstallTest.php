@@ -22,6 +22,7 @@ use Shopware\Core\Framework\Test\TestCaseBase\KernelTestBehaviour;
 use Shopware\Core\Framework\Test\TestCaseBase\QueueTestBehaviour;
 use Shopware\Core\Framework\Uuid\Uuid;
 use Symfony\Component\DependencyInjection\ContainerInterface;
+use Symfony\Component\Messenger\TraceableMessageBus;
 
 use MuckiTeamsPlugin\Migration\Migration1798182000CreateTeamsChannel;
 use MuckiTeamsPlugin\Migration\Migration1798200000AddDeliveryStatus;
@@ -94,7 +95,7 @@ final class UninstallTest extends TestCase
         ));
         self::assertSame([self::TEAMS], $this->actions($flowId));
         self::assertSame(self::PRIVILEGES, $this->privileges());
-        self::assertSame(0, $this->getDispatchedMessageCount(IterateEntityIndexerMessage::class));
+        self::assertSame(0, $this->dispatchedIndexerMessages());
     }
 
     public function testTableAndPrivilegesAreRemoved(): void
@@ -153,7 +154,7 @@ final class UninstallTest extends TestCase
     private function uninstall(bool $keepUserData): void
     {
         $container = $this->createStub(ContainerInterface::class);
-        $container->method('get')->willReturnCallback(static function (string $id): ?object {
+        $container->method('get')->willReturnCallback(static function (string $id): object {
             self::assertStringNotContainsStringIgnoringCase('muwa', $id);
             self::assertStringNotContainsString('MuckiTeamsPlugin', $id);
 
@@ -208,6 +209,22 @@ final class UninstallTest extends TestCase
             'true_case' => $parentId === null ? 0 : 1,
             'created_at' => $this->now(),
         ]);
+    }
+
+    /**
+     * QueueTestBehaviour::getDispatchedMessageCount() only exists from Shopware 6.7 on.
+     */
+    private function dispatchedIndexerMessages(): int
+    {
+        $bus = static::getContainer()->get('messenger.bus.test_shopware');
+        self::assertInstanceOf(TraceableMessageBus::class, $bus);
+
+        $messages = array_filter(
+            $bus->getDispatchedMessages(),
+            static fn (array $dispatched): bool => $dispatched['message'] instanceof IterateEntityIndexerMessage
+        );
+
+        return \count($messages);
     }
 
     private function index(): void
