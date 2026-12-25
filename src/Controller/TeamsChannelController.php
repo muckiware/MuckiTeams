@@ -81,6 +81,8 @@ final class TeamsChannelController
 
             $id = $this->channels->save($id, $name, $webhookUrl, $context);
         } catch (InvalidChannelException $exception) {
+
+            $this->logger->error(self::ERROR_PREFIX . $exception->getMessage(), PluginDefaults::DEFAULT_LOGGER_CONFIG);
             return $this->invalidInput($exception);
         }
 
